@@ -34,13 +34,13 @@
         <app.main.class>mu.server.rest.Application</app.main.class>
         <archunit.version>1.5.1</archunit.version>
         <blaze-persistence.version>1.6.20</blaze-persistence.version>
-        <bucket.version>8.22.0</bucket.version>
+        <bucket.version>8.23.0</bucket.version>
         <build-helper-maven-plugin.version>3.5.0</build-helper-maven-plugin.version>
         <commons-codec.version>1.23.0</commons-codec.version>
         <commons-io.version>2.22.0</commons-io.version>
         <commons-lang3.version>3.20.0</commons-lang3.version>
         <datasource-proxy-spring-boot-starter.version>2.1.0</datasource-proxy-spring-boot-starter.version>
-        <exec-maven-plugin.version>3.7.0</exec-maven-plugin.version>
+        <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
         <flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
         <jackson-2-bom.version>2.22.3</jackson-2-bom.version>
         <jackson-bom.version>3.2.3</jackson-bom.version>
@@ -52,15 +52,15 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <maven.version>3.9.9</maven.version>
-        <org.openapi-generator-maven-plugin.version>7.27.0</org.openapi-generator-maven-plugin.version>
+        <org.openapi-generator-maven-plugin.version>7.28.0</org.openapi-generator-maven-plugin.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <resilience4j-spring-boot3.version>2.4.0</resilience4j-spring-boot3.version>
         <resteasy.version>7.0.6.Final</resteasy.version>
         <revision>1.0-SNAPSHOT</revision>
-        <spotless.version>3.11.0</spotless.version>
-        <springdoc-openapi-starter-webmvc-ui.version>3.2.0</springdoc-openapi-starter-webmvc-ui.version>
+        <spotless.version>3.12.0</spotless.version>
+        <springdoc-openapi-starter-webmvc-ui.version>3.2.1</springdoc-openapi-starter-webmvc-ui.version>
         <swagger-annotations.version>3.0.0</swagger-annotations.version>
-        <testcontainers-keycloak.version>4.4.0</testcontainers-keycloak.version>
+        <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
         <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
