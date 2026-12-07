@@ -1,6 +1,6 @@
 @startuml sequence-register
 ' Hand-maintained. Source of truth = AuthenticationControllerV2.kt + KeycloakServiceImpl.java
-title POST /api/auth/register — register, grant role, authenticate, bind fingerprint
+title POST /api/auth/register — create account, grant role, store user
 
 autonumber
 skinparam responseMessageBelowArrow true
@@ -11,14 +11,12 @@ participant "KeycloakServiceImpl" as S <<service>>
 participant "UserRepository" as R <<persistence>>
 participant "UserMapper" as M <<MapStruct>>
 participant "UsersResource" as KCA <<keycloak-admin>>
-participant "KeycloakConfig" as KTP <<KeycloakTokenProvider>>
-participant "fingerprintCache" as FC <<Caffeine>>
 database MySQL
 participant Keycloak <<external>>
 
 Client -> C : POST /api/auth/register\nX-API-Version: 2.0
 activate C
-C -> S : register(userRequest, request)
+C -> S : register(userRequest)
 activate S
 
 S -> R : findUserByUsername(username)
@@ -48,17 +46,6 @@ S -> M : mapToUser(userRequest)
 S -> R : saveAndFlush(user + keycloakId)
 R -> MySQL : INSERT _user (flushed now, so a constraint violation surfaces inside the try)
 
-S -> S : authenticate(username, password, request)
-S -> KTP : getToken(username, password)
-KTP -> Keycloak : password grant
-Keycloak --> KTP : access + refresh token
-
-S -> FC : put(accessToken, fingerprint(request))
-note right of FC
-  FingerprintFilter later compares this
-  on every /api/mono/** call and
-  rejects a token replayed elsewhere.
-end note
 end
 
 alt any step after create() throws
@@ -67,10 +54,15 @@ alt any step after create() throws
   note right of S : then rethrows; the DB transaction rolls back
 end
 
-S --> C : TokenResponse
+S --> C
 deactivate S
-C --> Client : 200 + {accessToken, refreshToken}
+C --> Client : 201 (no body)
 deactivate C
+
+note over Client, C
+  No tokens here: the client then logs in at
+  Keycloak (authorization code + PKCE).
+end note
 
 note over S, MySQL
   @Transactional covers the DB write; the Keycloak account is

@@ -11,8 +11,8 @@ both — so don't skip the gate just because a change was Kotlin-only.
    to do with the code you changed.
 2. **`mvn clean test`** — the whole reactor (`persistence` → `service` → `rest`).
    `ArchitectureTest` is the suite that matters here: it fails on layer violations, on a
-   public `*ServiceImpl` method missing `@Transactional` (unless named `fallback*` or
-   `authenticate`), and on `@Service`/`@Entity` types living in the wrong module.
+   public `*ServiceImpl` method missing `@Transactional` (unless named
+   `fallback*`), and on `@Service`/`@Entity` types living in the wrong module.
 3. **A failure at `initialize` is a dependency problem, not a code problem.** The
    enforcer's `dependencyConvergence` / `requireUpperBoundDeps` / `requirePluginVersions`
    want the version pinned in the **root** `pom.xml` `dependencyManagement` — not in a
