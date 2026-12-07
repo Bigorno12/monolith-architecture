@@ -73,7 +73,7 @@ Change the manifests in git, not with `kubectl edit`: Argo CD self-heals. CI own
 
 ## CI/CD
 
-`ci.yml` runs the shared [`Bigorno12/ci-cd-templates`](https://github.com/Bigorno12/ci-cd-templates) pipeline: build → lint → test → CodeQL/Gitleaks → signed image on GHCR → GitOps tag bump. Merges to `main` are auto-released; Dependabot bumps dependencies weekly.
+`ci.yml` runs the shared [`Bigorno12/ci-cd-templates`](https://github.com/Bigorno12/ci-cd-templates) pipeline: build → lint → test → CodeQL/Gitleaks → signed image on GHCR → GitOps tag bump. Merges to `main` are auto-released with a versioned jar (`-Drevision=<version>`; local builds stay `1.0-SNAPSHOT`); Dependabot bumps dependencies weekly.
 
 ## API Docs
 

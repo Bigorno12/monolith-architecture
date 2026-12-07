@@ -55,6 +55,11 @@ This repo is a **four-POM reactor**: `pom.xml` (root, parent
 4. **Never invent a version number.** If you cannot confirm the artifact is unmanaged,
    check before writing anything (see below).
 
+5. **The project's own version is `${revision}`**, set once in the root `<properties>` and
+   overridden with `-Drevision=` at release. Module `<parent>` blocks use `${revision}`;
+   dependencies between modules use `${project.version}`. `flatten-maven-plugin` resolves it
+   in installed POMs, so don't remove it.
+
 ## Two build gates that punish getting this wrong
 
 Both run at **`initialize`/`validate`, before compilation**, so a bad edit fails everything:

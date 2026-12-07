@@ -34,12 +34,25 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           default_bump: 'patch'
 
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build release jar
+        env:
+          VERSION: ${{ steps.tag_version.outputs.new_version }}
+        run: ./mvnw -B -ntp clean package -Pdev -DskipTests -Drevision="$VERSION"
+
       - name: Create Github release
         uses: softprops/action-gh-release@v3.0.4
         with:
           tag_name: ${{ steps.tag_version.outputs.new_tag }}
           name: Release ${{ steps.tag_version.outputs.new_tag }}
           generate_release_notes: true
+          files: rest/target/rest-${{ steps.tag_version.outputs.new_version }}.jar
+          fail_on_unmatched_files: true
 
       - name: Cleanup old releases (Keep top 10)
         env:
