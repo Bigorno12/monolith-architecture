@@ -1,20 +1,16 @@
 package mu.server.rest.config
 
-import mu.server.rest.filter.FingerprintFilter
 import mu.server.rest.filter.RateLimitFilter
 import mu.server.service.KeycloakService
 import mu.server.service.TodoService
 import mu.server.service.UserService
-import mu.server.service.dto.auth.TokenResponse
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
-import org.mockito.BDDMockito.given
+import org.mockito.BDDMockito.then
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
-import org.springframework.cache.CacheManager
-import org.springframework.cache.concurrent.ConcurrentMapCacheManager
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
@@ -30,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 @WebMvcTest(
@@ -49,7 +46,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 @Import(
     SecurityConfig::class,
     KeycloakAuthenticationConverter::class,
-    FingerprintFilter::class,
     RateLimitFilter::class,
     SecurityConfigTest.Stubs::class,
 )
@@ -62,9 +58,6 @@ constructor(
 ) {
     @TestConfiguration
     class Stubs {
-        @Bean
-        fun cacheManager(): CacheManager = ConcurrentMapCacheManager("fingerprintCache")
-
         @Bean
         fun clientRegistrationRepository(): ClientRegistrationRepository = InMemoryClientRegistrationRepository(
             ClientRegistration
@@ -79,17 +72,20 @@ constructor(
     }
 
     @Test
-    @DisplayName("login is public and needs no CSRF token")
-    fun login_is_public_test() {
-        given(keycloakService.authenticate(any(), any(), any())).willReturn(TokenResponse("access", "refresh"))
-
+    @DisplayName("register is public, needs no CSRF token and returns no tokens")
+    fun register_is_public_test() {
         mockMvc
             .perform(
-                post("/api/auth/login")
+                post("/api/auth/register")
                     .version("2.0")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"username":"alice","password":"secret"}"""),
-            ).andExpect(status().isOk)
+                    .content(
+                        """{"firstName":"Alice","lastName":"Doe","age":25,"email":"alice@test.com","username":"alice","password":"secret"}""",
+                    ),
+            ).andExpect(status().isCreated)
+            .andExpect(content().string(""))
+
+        then(keycloakService).should().register(any())
     }
 
     @Test

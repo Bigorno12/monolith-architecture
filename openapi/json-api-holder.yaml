@@ -11,7 +11,7 @@ servers:
     description: Local Server
 tags:
   - name: auth
-    description: Authentication (Keycloak-backed)
+    description: Registration (login happens in Keycloak)
   - name: user
     description: Operations about the authenticated user
   - name: todo
@@ -27,8 +27,8 @@ paths:
         - auth
       summary: "Register new user"
       description: |
-        Creates the user in Keycloak, assigns the `USER` realm role, stores the user locally and
-        returns tokens for the new account.
+        Creates the user in Keycloak, assigns the `USER` realm role, and stores the user
+        locally. Returns no tokens: log in through Keycloak (authorization code + PKCE).
       operationId: registerUser
       security: []
       parameters:
@@ -40,12 +40,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UserRequest'
       responses:
-        '200':
+        '201':
           description: User registered successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TokenResponse'
         '400':
           description: Request body failed validation, or the username already exists
           content:
@@ -56,39 +52,6 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           description: Keycloak rejected the user creation
-
-  /api/auth/login:
-    post:
-      tags:
-        - auth
-      summary: "Authenticate user"
-      operationId: authenticateUser
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/ApiVersionHeaderV2'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AuthenticationRequest'
-      responses:
-        '200':
-          description: User authenticated successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TokenResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          description: Invalid username or password
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorMessage'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
 
   /api/mono/user/update:
     put:
@@ -393,28 +356,6 @@ components:
           type: string
           minLength: 1
           example: P@ssW0rd%
-    AuthenticationRequest:
-      type: object
-      required:
-        - username
-        - password
-      properties:
-        username:
-          type: string
-          example: test
-        password:
-          type: string
-          example: P@ssW0rd%
-    TokenResponse:
-      type: object
-      required:
-        - accessToken
-        - refreshToken
-      properties:
-        accessToken:
-          type: string
-        refreshToken:
-          type: string
     UpdateUserRequest:
       type: object
       required:

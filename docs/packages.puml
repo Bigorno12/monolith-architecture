@@ -62,7 +62,7 @@ note bottom of PERS
   • every persistence enum lives in ..persistence.enumeration..
   • persistence must NOT depend on service or controller
   • every public *ServiceImpl method is @Transactional
-    (except fallback* / authenticate)
+    (except fallback*)
   • @Service under ..service.., @Entity under ..persistence..
 end note
 
