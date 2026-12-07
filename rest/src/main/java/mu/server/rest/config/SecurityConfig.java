@@ -2,8 +2,6 @@ package mu.server.rest.config;
 
 import java.util.List;
 
-import jakarta.servlet.Filter;
-
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -45,7 +43,6 @@ import static org.springframework.http.HttpMethod.PUT;
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
 
 import lombok.RequiredArgsConstructor;
-import mu.server.rest.filter.FingerprintFilter;
 import mu.server.rest.filter.RateLimitFilter;
 
 @Configuration
@@ -73,7 +70,6 @@ public class SecurityConfig {
 
     private static final String[] CSRF_EXEMPT_PATHS = {
             "/api/auth/register",
-            "/api/auth/login",
             "/h2-console/**"
     };
 
@@ -82,7 +78,6 @@ public class SecurityConfig {
     private static final String ALL_TODOS_PATH = "/api/mono/todo/all-todos";
     private static final String LOGOUT_PATH = "/api/auth/logout";
 
-    private final FingerprintFilter fingerprintFilter;
     private final RateLimitFilter rateLimitFilter;
 
     @Bean
@@ -95,8 +90,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))
-                .addFilterAfter(fingerprintFilter, BearerTokenAuthenticationFilter.class)
-                .addFilterAfter(rateLimitFilter, FingerprintFilter.class)
+                .addFilterAfter(rateLimitFilter, BearerTokenAuthenticationFilter.class)
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
@@ -129,6 +123,7 @@ public class SecurityConfig {
                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
                 .oauth2Login(Customizer.withDefaults())
+                .oauth2Client(Customizer.withDefaults())
                 .logout(logout -> {
                     var oidcLogoutHandler = new OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository);
                     oidcLogoutHandler.setPostLogoutRedirectUri("{baseUrl}/");
@@ -166,16 +161,7 @@ public class SecurityConfig {
 
     @Bean
     public FilterRegistrationBean<RateLimitFilter> rateLimitFilterRegistration(RateLimitFilter filter) {
-        return disableServletRegistration(filter);
-    }
-
-    @Bean
-    public FilterRegistrationBean<FingerprintFilter> fingerprintFilterRegistration(FingerprintFilter filter) {
-        return disableServletRegistration(filter);
-    }
-
-    private <T extends Filter> FilterRegistrationBean<T> disableServletRegistration(T filter) {
-        FilterRegistrationBean<T> registration = new FilterRegistrationBean<>(filter);
+        FilterRegistrationBean<RateLimitFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

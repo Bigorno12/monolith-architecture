@@ -45,7 +45,7 @@ public class ArchitectureTest {
             methods().that().areDeclaredInClassesThat()
                     .haveSimpleNameEndingWith("ServiceImpl")
                     .and().arePublic()
-                    .and().haveNameNotMatching("^(fallback.*|authenticate)$")
+                    .and().haveNameNotMatching("^fallback.*$")
                     .should().beAnnotatedWith(Transactional.class);
 
     @ArchTest

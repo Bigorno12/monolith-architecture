@@ -41,10 +41,10 @@ class RateLimitFilterTest {
     @DisplayName("the public auth endpoints get a tighter allowance than the rest of the API")
     void auth_endpoints_are_limited_separately_test() throws ServletException, IOException {
         for (int i = 0; i < AUTH_CAPACITY; i++) {
-            assertEquals(OK, send("/api/auth/login", "10.0.0.3"));
+            assertEquals(OK, send("/api/auth/register", "10.0.0.3"));
         }
 
-        MockHttpServletResponse blocked = call("/api/auth/login", "10.0.0.3");
+        MockHttpServletResponse blocked = call("/api/auth/register", "10.0.0.3");
         assertEquals(TOO_MANY_REQUESTS, blocked.getStatus());
         assertNotNull(blocked.getHeader("Retry-After"));
 

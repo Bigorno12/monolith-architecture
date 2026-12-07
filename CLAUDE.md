@@ -97,7 +97,7 @@ Building does extra work: any Maven build runs `exec-maven-plugin`, which sets
 ArchUnit rules that fail the build; read them before restructuring packages. A failure means
 the design moved: surface it, and don't relax the rule.
 - `controller` accessed by nobody; `service` only by controller/config/advice/filter; `persistence` only by service/config/controller
-- **Every public `*ServiceImpl` method must be `@Transactional`**, except names matching `fallback*` or `authenticate`
+- **Every public `*ServiceImpl` method must be `@Transactional`**, except names matching `fallback*`
 - `@Service`/`*Service` types must live under `..service..`; `@Entity` types under `..persistence..`
 - `persistence` may not depend on `service` or `controller`; no field injection anywhere
 
@@ -124,7 +124,7 @@ Kotlin **tests** work the same way: a `.kt` under `src/test/java` compiles and r
 **Kotlin is written as Kotlin, never as Java with `fun` keywords.** Idiomatic, JetBrains-convention Kotlin is the required output for every `.kt` file: scope functions (`use`, `let`, `takeIf`, `apply`, `also`, `run`), `?:`/`?.`, expression bodies, `val` + read-only collections, `when`, `data class`. Asked for a Kotlin class, deliver idiomatic Kotlin; **writing it in Java instead is the last resort**, valid only for the three annotation-processor blockers (MapStruct mappers, Lombok-annotated entities, generated OpenAPI types). There is no `kapt`/KSP in this build. Full rules and the repo's recurring Java-isms: [`.claude/rules/kotlin-rule.md`](.claude/rules/kotlin-rule.md).
 
 ### Cross-cutting
-- **Caching**: `CaffeineConfig` names caches explicitly: `jsonPlaceHolder`, `userCache`, `todoCache`, `adminCache`, `keycloakCache`, `profileCache` (shared builder: max 100, 300 s after write). A new cache name must be added *both* there and to `spring.cache.cache-names`, else `@Cacheable` silently no-ops. `fingerprintCache` is a separate custom cache (30 min) used by `FingerprintFilter` to reject tokens replayed from another client fingerprint.
+- **Caching**: `CaffeineConfig` names caches explicitly: `jsonPlaceHolder`, `userCache`, `todoCache`, `adminCache`, `keycloakCache`, `profileCache` (shared builder: max 100, 300 s after write). A new cache name must be added *both* there and to `spring.cache.cache-names`, else `@Cacheable` silently no-ops.
 - **Resilience**: `@CircuitBreaker(name = "userService"|"keycloakService")`; instances configured in `application.properties` (count-based window of 10, 50% failure rate, 10 s open); each `fallback*` method mirrors the guarded signature plus a trailing `Throwable`. `keycloakService` lists `NotFoundException` under `ignore-exceptions`: a missing user is not a Keycloak outage and must not trip the breaker.
 - **Outbound HTTP**: declarative `@HttpExchange` interfaces (`JsonPlaceHolderService`) registered via `@ImportHttpServices` in `RestClientConfig`, with `@Retryable` + `@EnableResilientMethods`.
 - **API versioning**: Spring MVC's native `version` attribute on `@RequestMapping`/`@GetMapping`, resolved from the `X-API-Version` header (`spring.mvc.apiversion.use.header`). Path segment and declared version are kept in sync by convention.
@@ -160,23 +160,23 @@ Kotlin (it did, until it was fixed), which surfaces as a CI failure at `validate
 
 ## Security
 - Keycloak-backed. **Two filter chains** in `SecurityConfig`:
-  - `@Order(1)` `/api/mono/**`: stateless JWT resource server, CSRF off, `FingerprintFilter` → `RateLimitFilter` after `BearerTokenAuthenticationFilter`
+  - `@Order(1)` `/api/mono/**`: stateless JWT resource server, CSRF off, `RateLimitFilter` after `BearerTokenAuthenticationFilter`
   - `@Order(2)` everything else: OAuth2 login client, cookie CSRF, OIDC-initiated logout
 - Authorities are the `Permission` enum values **from the persistence module** (`user:read`, `admin:create`, …), mapped from Keycloak claims by `AuthoritiesConverter`/`KeycloakAuthenticationConverter`. The same strings are hardcoded in `@PreAuthorize`, so **changing `Permission` touches persistence, `SecurityConfig`, and every controller**.
-- **Both filters are `@Component`s, so Boot would also register them with the servlet container.** `SecurityConfig` neutralises that with a `FilterRegistrationBean` per filter and `setEnabled(false)`, leaving the security chain as the only place they run. Add a new `@Component` filter and you must add the same bean, or it fires twice (and on every request, outside the chain).
-- **Two Keycloak clients.** `monolith-keycloak-confidential` logs users in (auth code + password grant) and is the required JWT `aud` (`spring.security.oauth2.resourceserver.jwt.audiences`, fed by an audience mapper in the realm). `monolith-keycloak-admin` is a service account holding `realm-management: view-users, manage-users`, used only by `KeycloakConfig.adminKeycloak`. Never give the login client admin roles back.
+- **`RateLimitFilter` is a `@Component`, so Boot would also register it with the servlet container.** `SecurityConfig` neutralises that with a `FilterRegistrationBean` and `setEnabled(false)`, leaving the security chains as the only place it runs. Add a new `@Component` filter and you must add the same bean, or it fires twice (and on every request, outside the chain).
+- **Three Keycloak clients.** `monolith-keycloak-confidential` logs users in (auth code only) and is the required JWT `aud` (`spring.security.oauth2.resourceserver.jwt.audiences`, fed by an audience mapper in the realm). `monolith-keycloak-admin` is a service account holding `realm-management: view-users, manage-users`, used only by `KeycloakConfig.adminKeycloak`. Never give the login client admin roles back. `monolith-dev` is a public PKCE client for calling the API from the IntelliJ HTTP Client (redirect `http://localhost:9090/callback`); local development only, so keep it out of a production realm.
+- **The API never handles a login password or issues tokens.** API clients get tokens from Keycloak directly (authorization code + PKCE, public client with an audience mapper for `monolith-keycloak-confidential`) and send them as bearer tokens. `register` creates the account and returns `201` with no body. Don't bring back a password-grant login endpoint, and never use `client_credentials` for a user: it ignores the username and password.
 - **Realm hardening lives in `infra/keycloak/realm-export.json`**: brute-force lockout (5 failures), password policy `length(12) and maxLength(64) and notUsername and notEmail`, self-registration off. `--import-realm` skips a realm that already exists, so a running Keycloak needs these applied by hand.
-- **Client IP** comes from `X-Forwarded-For` (`server.forward-headers-strategy=native`), honoured only from private-range peers. Rate-limit buckets and fingerprints depend on it; behind the gateway `getRemoteAddr()` would otherwise be the gateway for everyone.
-- **`FingerprintFilter` is a tripwire, not a control.** It only checks tokens issued by `/api/auth/login` on this pod in the last 30 min, and lets every other token through.
-- `RateLimitFilter` runs on **both** chains: after `FingerprintFilter` on the resource-server chain, and before `UsernamePasswordAuthenticationFilter` on the login chain.
+- **Client IP** comes from `X-Forwarded-For` (`server.forward-headers-strategy=native`), honoured only from private-range peers. Rate-limit buckets depend on it; behind the gateway `getRemoteAddr()` would otherwise be the gateway for everyone.
+- `RateLimitFilter` runs on **both** chains: after `BearerTokenAuthenticationFilter` on the resource-server chain, and before `UsernamePasswordAuthenticationFilter` on the login chain.
 - **Actuator** runs on its own **management port, 8081** (`management.server.port`), which no k8s Service or route exposes. Only `health`, `info`, `metrics` are exposed; `health`/`info` require `admin:read`, except `/actuator/health/liveness` and `/readiness`, which are `permitAll` for the kubelet (`KUBERNETES_PROBE_PATHS` in `SecurityConfig`; status only, `show-details=when_authorized`).
 - **Telemetry:** `spring-boot-starter-opentelemetry` exports OTLP metrics, traces and logs. All three are **off** in `application.properties`; `infra/k8s` turns metrics + traces on and points them at `monolith-lgtm:4318`.
 - **CORS** is one shared `CorsConfigurationSource` used by both chains: origins `localhost:8080` / `localhost:4200`, credentials on, and `X-API-Version` must stay in `allowedHeaders` or every versioned call from a browser breaks.
 - Ownership checks use `#username == authentication.name` in `@PreAuthorize`
 - `Role.USER` → `{user:create, user:read, user:update, user:delete}`; `Role.ADMIN` → all `admin:*`
 - `User.email` is encrypted at rest via `EncryptionConverter`/`AESConverter`
-- **Keycloak client requirements** (`monolith-keycloak-confidential`, used for both `client_credentials` and the password grant): service account with `realm-management` `manage-users` + `view-users`, and the **`kc-admin-api` client scope** attached to the client. Since Keycloak 26.8.2 the Admin API rejects tokens without that audience with `401`. A realm export masks the client secret as `**********`, so a fresh import needs the secret regenerated and copied into `WELLDEV.KEYCLOAK.CLIENT-SECRET`.
-- Bad login credentials surface as `InvalidCredentialsException` → `401`; `GlobalExceptionHandler` builds every error body as `ErrorMessage` with the same status it returns.
+- **Keycloak client requirements** (`monolith-keycloak-admin`, used for `client_credentials`): service account with `realm-management` `manage-users` + `view-users`, and the **`kc-admin-api` client scope** attached to the client. Since Keycloak 26.8.2 the Admin API rejects tokens without that audience with `401`. A realm export masks the client secret as `**********`, so a fresh import needs both clients' secrets regenerated and copied into `WELLDEV.KEYCLOAK.CLIENT-SECRET` and `WELLDEV.KEYCLOAK.ADMIN.CLIENT-SECRET`.
+- `GlobalExceptionHandler` builds every error body as `ErrorMessage` with the same status it returns.
 
 ## API Endpoints
 Base: http://localhost:8080 · Swagger UI: `/swagger-ui.html` · spec: `/v3/api-docs` (both off in k8s via `SPRINGDOC_*_ENABLED=false`)
@@ -185,7 +185,7 @@ Rate limits apply per caller: 10/min on `/auth/`, 100/min elsewhere (see Cross-c
 
 | Endpoint | Version | Auth |
 |---|---|---|
-| `POST /api/auth/register`, `POST /api/auth/login` | `2.0` | public |
+| `POST /api/auth/register` | `2.0` | public |
 | `POST /api/auth/logout` (Spring Security `logoutUrl`, not a controller) | none | session (OIDC logout) |
 | `GET /api/mono/admin/{id}` | `1.0` | `admin:read` |
 | `PUT /api/mono/user/update?username=` | `1.0` | `user:update` + self |
@@ -209,7 +209,7 @@ All entities extend `Auditable` (`createdDate`/`lastModifiedDate`/`createdBy`/`m
 - The reusable workflow is pinned to a **commit SHA**, not a tag, and CI signs the image with **cosign keyless** (hence `id-token: write` in `ci.yml`; `signer-identity-regexp` must keep matching the template repo).
 - The pipeline **writes the image tag into `infra/k8s/manifest/api.yaml` and commits it** (`chore(gitops): update image tag …`). Don't hand-edit that tag.
 - Argo CD (`infra/k8s/argo-app.yaml`) auto-syncs `infra/k8s/manifest` from `main` into namespace **`monolith`** with prune + self-heal, so a live `kubectl edit`/`apply` is reverted: change the manifest in git instead. (`bootstrap-gitops.sh` + Argo CD replaced the old `deploy.sh`.)
-- `api.yaml` is a blue/green pair of Deployments behind one Service selected by the `color` label: green is live, blue sits at 0 replicas. The live colour stays at **1 replica** until sessions are shared: the OAuth2 login flow and the rate-limit/fingerprint caches are per pod.
+- `api.yaml` is a blue/green pair of Deployments behind one Service selected by the `color` label: green is live, blue sits at 0 replicas. The live colour stays at **1 replica** until sessions are shared: the OAuth2 login flow and the rate-limit buckets are per pod.
 - Every k8s workload follows [`.claude/rules/k8s-rule.md`](.claude/rules/k8s-rule.md): only the Secret keys it uses (`secretKeyRef`), its own ConfigMap, startup/liveness/readiness probes, memory request = limit, `automountServiceAccountToken: false`, non-root + `RuntimeDefault` seccomp where the image allows. Pod Security `baseline` is enforced on the namespace, and `networkpolicy.yaml` default-denies ingress.
 - `infra/k8s/manifest/ingress.yaml` is **Gateway API** (`Gateway` + `HTTPRoute`, `gatewayClassName: kgateway`), not an Ingress. Locally, `minikube/minikube-cluster.sh create` installs the Gateway API CRDs (v1.1.0) and the kgateway controller (Helm OCI chart → `kgateway-system`); any other cluster needs both before the manifests will route.
 - `auto-release.yml` tags + releases every green merge to `main` (patch bump, keeps latest 10).

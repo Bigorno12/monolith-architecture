@@ -41,15 +41,6 @@ public class CaffeineConfig {
         caffeineCacheManager.setCaffeine(caffeine());
         caffeineCacheManager.setCacheNames(List.of("jsonPlaceHolder", "userCache", "todoCache", "adminCache", "keycloakCache", "profileCache"));
 
-        caffeineCacheManager.registerCustomCache("fingerprintCache",
-                Caffeine.newBuilder()
-                        .maximumSize(1000)
-                        .expireAfterWrite(30, TimeUnit.MINUTES)
-                        .executor(ForkJoinPool.commonPool())
-                        .scheduler(Scheduler.systemScheduler())
-                        .evictionListener((key, _, cause) -> log.info("Fingerprint evicted for token {} reason: {}", key, cause))
-                        .build());
-
         return caffeineCacheManager;
     }
 

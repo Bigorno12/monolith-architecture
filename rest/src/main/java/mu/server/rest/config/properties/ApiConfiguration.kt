@@ -6,8 +6,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 data class ApiConfiguration(
     var serverUrl: String = "",
     var realm: String = "",
-    var clientId: String = "",
-    var clientSecret: String = "",
     var adminClientId: String = "",
     var adminClientSecret: String = "",
 )

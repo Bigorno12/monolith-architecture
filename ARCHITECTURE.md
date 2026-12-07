@@ -19,13 +19,14 @@ you know.
 | **Unidirectional `@ManyToOne(LAZY)` only**, no `@OneToMany` | With `open-in-view=false` and `auto-commit=false` there is no collection to lazily walk outside the transaction; "children of X" is a repository query | Bidirectional associations |
 | **Blaze-Persistence entity views** for paginated projections | Paginated projections without JPA fetch joins | Fetch joins |
 | **Keycloak, two filter chains**: stateless JWT for `/api/mono/**`, OAuth2 login + cookie CSRF for the rest | *Reason not recorded.* | *Not recorded* |
+| **API clients log in at Keycloak (authorization code + PKCE)**; `register` returns no tokens | The password grant is deprecated (RFC 9700), and the API never sees a login password | `POST /api/auth/login` with the password grant (removed, with the `FingerprintFilter` that only covered its tokens); `client_credentials` (authenticates the app, not the user) |
 | **Rate limits live in the `Tier` enum** (Bucket4j) | One place to change a limit, shared by both chains | Limits hard-coded in `RateLimitFilter` |
 | **Virtual threads for requests; a separate pool for `@Async` and `@Scheduled`** | *Reason not recorded.* | *Not recorded* |
 | **Flyway** migrations, disabled under `-Ptest` (H2) | *Reason not recorded.* | *Not recorded* |
 | **CI = reusable `Bigorno12/ci-cd-templates` workflow pinned to a commit SHA**, image signed with cosign keyless | *Reason not recorded* for the shared template; the SHA pin means it can't move under us like a tag | *Not recorded* |
 | **GitOps**: CI writes the image tag into `api.yaml`, Argo CD syncs with prune + self-heal, blue/green by `color` label | The cluster's state is whatever is on `main`; live edits are reverted | `deploy.sh` (removed) |
 | **Gateway API + kgateway**, not an Ingress | *Reason not recorded.* | *Not recorded* |
-| **One API replica** (blue/green, idle colour at 0) | The OAuth2 login flow keeps state in the pod's `HttpSession`, and rate-limit/fingerprint caches are per pod; more replicas need shared sessions first | 2+ replicas with PDB/HPA (deferred until Spring Session) |
+| **One API replica** (blue/green, idle colour at 0) | The OAuth2 login flow keeps state in the pod's `HttpSession`, and rate-limit buckets are per pod; more replicas need shared sessions first | 2+ replicas with PDB/HPA (deferred until Spring Session) |
 | **Sealed Secrets** for the app Secret in git (optional; plain Secret from `secret.env` until `seal-secrets.sh` is run) | Encrypted in git, decrypted only in the cluster; fits GitOps without an external vault | HashiCorp Vault + CSI driver (heavier for one local cluster) |
 | **Dependabot** with cooldowns and grouped PRs | The project is on GitHub; cooldowns and grouping keep PRs few and safe | Manual upgrades |
 | **Hand-maintained PlantUML in `docs/`, rendered via the PlantUML proxy from `main`** | Diagrams render inline on GitHub with no build step | *Not recorded* |

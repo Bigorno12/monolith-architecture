@@ -22,12 +22,12 @@ hooks, in the **build** (`mvn clean test`, Spotless and Enforcer at `validate`),
 | Guardrail | What it protects | How | CI |
 |---|---|---|---|
 | `ArchitectureTest` (ArchUnit, `rest/src/test/java`) | Layering `rest → service → persistence` | Layered rules over `controller`/`service`/`persistence`/`config`/`advice`/`filter`; `@Service` under `..service..`, `@Entity`/repositories under `..persistence..`, controllers in `controller` | ✓ |
-| `ArchitectureTest`: `@Transactional` rule | Transaction boundaries | Every public `*ServiceImpl` method is `@Transactional`, except `fallback*` and `authenticate` | ✓ |
+| `ArchitectureTest`: `@Transactional` rule | Transaction boundaries | Every public `*ServiceImpl` method is `@Transactional`, except `fallback*` | ✓ |
 | `ArchitectureTest`: `enumeration` layer | The one persistence slice upper layers may import | Every persistence enum lives in `..persistence.enumeration..`, and `enumeration` depends on nothing else in `persistence` | ✓ |
 | `ArchitectureTest`: no field injection | Constructor injection everywhere | `NO_CLASSES_SHOULD_USE_FIELD_INJECTION` | ✓ |
 | Maven module graph | `persistence` can't see `service`/`rest` | `persistence/pom.xml` has no dependency on the upper modules, so the import doesn't compile | ✓ |
 | Flyway checksums | Applied migrations stay immutable | Flyway refuses to start when an applied migration's checksum changed | ✗ (only at app start-up with `-Pdev`; no test runs Flyway) |
-| `SecurityConfigTest` (`@WebMvcTest`) | Controller paths matching the security chains | Real `SecurityConfig` + filters over the real controllers: login public without CSRF, logout needs CSRF, anonymous API call is 401 (not a login redirect), ownership and admin-only routes enforced | ✓ |
+| `SecurityConfigTest` (`@WebMvcTest`) | Controller paths matching the security chains | Real `SecurityConfig` + filters over the real controllers: register public without CSRF, logout needs CSRF, anonymous API call is 401 (not a login redirect), ownership and admin-only routes enforced | ✓ |
 | `RateLimitFilterTest` | `Tier` limits, per-caller buckets, `/actuator/**` exempt | Unit tests of `RateLimitFilter` | ✓ |
 
 ### Code quality
